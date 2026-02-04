@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Top 20 Central Banks – Interactive Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #020617;
+      --accent: #38bdf8;
+      --accent-alt: #a855f7;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --text-main: #f9fafb;
+      --text-subtle: #9ca3af;
+      --border-soft: #1f2937;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background:
+        radial-gradient(circle at 0% 0%, #e0f2fe 0, transparent 45%),
+        radial-gradient(circle at 100% 0%, #e5e7eb 0, transparent 45%),
+        radial-gradient(circle at 50% 100%, #dbeafe 0, #f1f5f9 55%);
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1600px;
+      overflow: hidden;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1180px;
+      margin: 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: -40px;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.2) 1px, transparent 1px);
+      background-size: 26px 26px;
+      opacity: 0.16;
+      pointer-events: none;
+      transform: translate3d(0, 0, 0);
+      animation: pan 35s linear infinite alternate;
+    }
+
+    .shell {
+      position: relative;
+      border-radius: 26px;
+      padding: 1px;
+      background: conic-gradient(
+        from 210deg,
+        rgba(56, 189, 248, 0.4),
+        rgba(129, 140, 248, 0.25),
+        rgba(168, 85, 247, 0.4),
+        rgba(148, 163, 184, 0.4),
+        rgba(56, 189, 248, 0.4)
+      );
+      box-shadow:
+        0 24px 60px rgba(15, 23, 42, 0.4),
+        0 0 0 1px rgba(148, 163, 184, 0.3);
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transform: translateY(18px) scale(0.98);
+      opacity: 0;
+      animation: card-in 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: transform 260ms ease-out, box-shadow 260ms ease-out;
+    }
+
+    .shell::before {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background:
+        radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.22), transparent 60%),
+        radial-gradient(circle at 100% 0, rgba(168, 85, 247, 0.2), transparent 58%),
+        radial-gradient(circle at 50% 120%, rgba(34, 197, 94, 0.18), transparent 55%);
+      opacity: 0.9;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      animation: glow-shift 16s ease-in-out infinite alternate;
+    }
+
+    .shell:hover {
+      transform: translateY(8px) scale(1.01);
+      box-shadow:
+        0 32px 80px rgba(15, 23, 42, 0.98),
+        0 0 0 1px rgba(148, 163, 184, 0.22);
+    }
+
+    .card {
+      position: relative;
+      background: radial-gradient(circle at top left, #0f172a 0, #020617 40%, #020617 90%);
+      border-radius: 24px;
+      padding: 18px 20px 18px;
+      display: grid;
+      grid-template-rows: auto auto;
+      gap: 16px;
+      isolation: isolate;
+    }
+
+    .card-header-row {
+      display: grid;
+      grid-template-columns: minmax(0, 2.1fr) minmax(0, 2.2fr);
+      gap: 18px;
+    }
+
+    .card-body-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1.2fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 1040px) {
+      .card-body-row {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr);
+        grid-template-rows: auto auto;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .card-header-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .card-body-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .card {
+        padding: 16px 14px 16px;
+      }
+    }
+
+    .left {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 4px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      width: fit-content;
+      backdrop-filter: blur(10px);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-subtle);
+      animation: slide-in-left 520ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #22c55e 0, #16a34a 60%, #065f46 100%);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.3);
+      animation: pulse 1500ms ease-out infinite;
+    }
+
+    .title {
+      font-size: clamp(20px, 2.45vw, 25px);
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px;
+      animation: slide-in-left 560ms 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .title span.highlight {
+      background: linear-gradient(115deg, #38bdf8, #a855f7, #22c55e);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      background-size: 240% 240%;
+      animation: shimmer 6000ms linear infinite;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-subtle);
+      max-width: 34rem;
+      line-height: 1.5;
+      animation: fade-up 520ms 260ms ease-out both;
+    }
+
+    .headline-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      animation: fade-up 520ms 320ms ease-out both;
+    }
+
+    .headline-stat {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .headline-stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      background: linear-gradient(120deg, #38bdf8, #a855f7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .headline-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-subtle);
+    }
+
+    .headline-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      font-size: 11px;
+      color: #e5e7eb;
+      background: rgba(15, 23, 42, 0.96);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .headline-chip::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.26), transparent 55%);
+      opacity: 0;
+      transition: opacity 180ms ease-out;
+      z-index: -1;
+    }
+
+    .headline-chip:hover::before {
+      opacity: 1;
+    }
+
+    .headline-chip strong {
+      font-weight: 600;
+      color: #a5b4fc;
+    }
+
+    .toggle-row {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      animation: fade-up 520ms 380ms ease-out both;
+    }
+
+    .toggle-group {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.8);
+    }
+
+    .toggle-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-subtle);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease-out;
+    }
+
+    .toggle-btn span.dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.7);
+      transition: background-color 0.16s ease-out, transform 0.16s ease-out;
+    }
+
+    .toggle-btn:hover:not(.active) {
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+    }
+
+    .toggle-btn.active {
+      background: radial-gradient(circle at top left, #38bdf8, #a855f7);
+      color: #020617;
+      box-shadow:
+        0 0 0 1px rgba(15, 23, 42, 0.4),
+        0 8px 18px rgba(15, 23, 42, 0.9);
+    }
+
+    .toggle-btn.active span.dot {
+      background: #020617;
+      transform: scale(1.2);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 16px;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #a855f7);
+    }
+
+    .legend-swatch-secondary {
+      width: 16px;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #a3e635);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--text-subtle);
+      margin-top: 4px;
+    }
+
+    .hint b {
+      color: #e5e7eb;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .summary-card {
+      border-radius: 12px;
+      padding: 8px 9px;
+      background: radial-gradient(circle at 0 0, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .summary-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.18), transparent 60%);
+      opacity: 0;
+      transition: opacity 180ms ease-out;
+      z-index: -1;
+    }
+
+    .summary-card:hover::before {
+      opacity: 1;
+    }
+
+    .summary-label {
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 9px;
+      color: var(--text-subtle);
+    }
+
+    .summary-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .summary-sub {
+      font-size: 10px;
+      color: var(--text-subtle);
+    }
+
+    .body-panel {
+      border-radius: 16px;
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.98));
+      border: 1px solid rgba(148, 163, 184, 0.48);
+      padding: 10px 10px 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .body-panel::before {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      background:
+        radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.26), transparent 65%),
+        radial-gradient(circle at 100% 0, rgba(168, 85, 247, 0.16), transparent 60%);
+      opacity: 0.8;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .body-panel-inner {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .panel-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #e5e7eb;
+    }
+
+    .panel-tag {
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      background: rgba(15, 23, 42, 0.9);
+      font-size: 10px;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 210px;
+      isolation: isolate;
+    }
+
+    .chart-wrapper-small {
+      height: 210px;
+    }
+
+    @media (max-width: 1040px) {
+      .chart-wrapper {
+        height: 230px;
+      }
+
+      .chart-wrapper-small {
+        height: 220px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .chart-wrapper {
+        height: 240px;
+      }
+
+      .chart-wrapper-small {
+        height: 220px;
+      }
+    }
+
+    .chart-glow {
+      position: absolute;
+      inset: 6% 10%;
+      border-radius: 18px;
+      background:
+        linear-gradient(100deg, rgba(56, 189, 248, 0.08), transparent, rgba(168, 85, 247, 0.08));
+      opacity: 0.8;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      animation: pan 12s linear infinite alternate;
+    }
+
+    .country-detail {
+      margin-top: 4px;
+      padding: 7px 8px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 0 0, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.99));
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .country-detail-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .country-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .country-group-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      background: rgba(15, 23, 42, 0.96);
+      font-size: 10px;
+    }
+
+    .country-detail-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .metric-label {
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 9px;
+      color: var(--text-subtle);
+    }
+
+    .metric-value {
+      font-size: 12px;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--text-subtle);
+    }
+
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px dashed rgba(148, 163, 184, 0.7);
+      background: rgba(15, 23, 42, 0.96);
+    }
+
+    .source-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.9);
+    }
+
+    .badge {
+      font-size: 10px;
+      color: var(--text-subtle);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge-pill {
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.92);
+    }
+
+    .badge-pill b {
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.5);
+      padding-bottom: 1px;
+    }
+
+    /* Animations */
+    @keyframes card-in {
+      0% {
+        opacity: 0;
+        transform: translateY(26px) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes glow-shift {
+      0% {
+        transform: translate3d(-2%, -2%, 0) scale(1);
+      }
+      100% {
+        transform: translate3d(2%, 2%, 0) scale(1.04);
+      }
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.35);
+      }
+      70% {
+        transform: scale(1.15);
+        box-shadow: 0 0 0 7px rgba(34, 197, 94, 0);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+      }
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: 0% 50%;
+      }
+      100% {
+        background-position: 220% 50%;
+      }
+    }
+
+    @keyframes fade-up {
+      0% {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slide-in-left {
+      0% {
+        opacity: 0;
+        transform: translateX(-12px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes pan {
+      0% {
+        transform: translateX(-10%);
+      }
+      100% {
+        transform: translateX(10%);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="page">
+    <div class="shell">
+      <div class="card">
+        <div class="card-header-row">
+          <div class="left">
+            <div class="eyebrow">
+              <span class="eyebrow-dot"></span>
+              GLOBAL LIQUIDITY SNAPSHOT
+            </div>
+
+            <div class="title">
+              Top
+              <span class="highlight">20 central banks</span>
+              by total assets
+            </div>
+
+            <p class="subtitle">
+              A compact view of the balance sheets behind global liquidity.
+              Toggle the metric to compare absolute size versus share of the top 20, and explore how assets cluster by region and by tier.
+            </p>
+
+            <div class="headline-row">
+              <div class="headline-stat">
+                <div class="headline-stat-value">~$50T</div>
+                <div class="headline-stat-label">Total assets (top 20, approx.)</div>
+              </div>
+              <div class="headline-chip">
+                <span>Top 5 account for</span>
+                <strong>&gt;60%</strong>
+                <span>of these assets</span>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-group" aria-label="Toggle primary metric">
+                <button class="toggle-btn active" data-mode="assets">
+                  <span class="dot"></span>
+                  Total assets (USD T)
+                </button>
+                <button class="toggle-btn" data-mode="share">
+                  <span class="dot"></span>
+                  % within top 20
+                </button>
+              </div>
+
+              <div class="legend">
+                <span class="legend-item">
+                  <span class="legend-swatch"></span>
+                  <span>Balance sheet size per central bank</span>
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch-secondary"></span>
+                  <span>Indicative, rounded values</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="hint">
+              <b>Tip:</b> hover charts and cards to spotlight individual central banks and regional patterns.
+            </div>
+          </div>
+
+          <div class="left">
+            <div class="summary-grid">
+              <div class="summary-card">
+                <span class="summary-label">Global share of top 4</span>
+                <span class="summary-value" id="top4Share">~51%</span>
+                <span class="summary-sub">PBOC, BOJ, ECB, and the Fed dominate the leaderboard.</span>
+              </div>
+              <div class="summary-card">
+                <span class="summary-label">Asia vs. Europe</span>
+                <span class="summary-value" id="asiaEuropeSplit">Asia ~48% • Europe ~34%</span>
+                <span class="summary-sub">Rough split of total assets across key regions.</span>
+              </div>
+              <div class="summary-card">
+                <span class="summary-label">Median balance sheet</span>
+                <span class="summary-value" id="medianAssets">~$0.5T</span>
+                <span class="summary-sub">Half of the top 20 run at or below this size.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body-row">
+          <!-- Main ranking chart -->
+          <div class="body-panel">
+            <div class="body-panel-inner">
+              <div class="panel-header">
+                <div class="panel-title">Ranked balance sheets</div>
+                <div class="panel-tag">Top 20 by assets</div>
+              </div>
+              <div class="chart-wrapper">
+                <div class="chart-glow"></div>
+                <canvas id="cbChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Region donut -->
+          <div class="body-panel">
+            <div class="body-panel-inner">
+              <div class="panel-header">
+                <div class="panel-title">Assets by region</div>
+                <div class="panel-tag">Approximate regional split</div>
+              </div>
+              <div class="chart-wrapper chart-wrapper-small">
+                <canvas id="regionChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detail + tier mini-chart -->
+          <div class="body-panel">
+            <div class="body-panel-inner">
+              <div class="panel-header">
+                <div class="panel-title">Bank spotlight</div>
+                <div class="panel-tag">Hover any bar or slice</div>
+              </div>
+              <div class="country-detail" id="bankDetail">
+                <div class="country-detail-header">
+                  <span class="country-name">Hover a chart element to highlight a central bank</span>
+                  <span class="country-group-pill">Top 20 balance sheets</span>
+                </div>
+                <div class="country-detail-metrics">
+                  <span class="metric">
+                    <span class="metric-label">Total assets</span>
+                    <span class="metric-value" data-metric="assets">—</span>
+                  </span>
+                  <span class="metric">
+                    <span class="metric-label">Share within top 20</span>
+                    <span class="metric-value" data-metric="share">—</span>
+                  </span>
+                  <span class="metric">
+                    <span class="metric-label">Region</span>
+                    <span class="metric-value" data-metric="region">—</span>
+                  </span>
+                  <span class="metric">
+                    <span class="metric-label">Rank</span>
+                    <span class="metric-value" data-metric="rank">—</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="chart-wrapper chart-wrapper-small" style="margin-top: 4px;">
+                <canvas id="tierChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-row">
+          <div class="source-tag">
+            <span class="source-dot"></span>
+            Inspired by: “Top 20 Central Banks by Total Assets” – Visual Capitalist
+          </div>
+          <div class="badge">
+            <span class="badge-pill">
+              LinkedIn-ready • <b>multi-chart dashboard</b>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // Directional, rounded data for top 20 central banks (approximate values)
+    const bankData = [
+      { bank: "PBOC (China)", assets: 7.5, share: 15.0, region: "Asia" },
+      { bank: "BOJ (Japan)", assets: 6.8, share: 13.5, region: "Asia" },
+      { bank: "ECB (Eurozone)", assets: 6.5, share: 13.0, region: "Europe" },
+      { bank: "Federal Reserve (US)", assets: 4.8, share: 9.6, region: "North America" },
+      { bank: "SNB (Switzerland)", assets: 1.2, share: 2.4, region: "Europe" },
+      { bank: "BOE (UK)", assets: 1.1, share: 2.2, region: "Europe" },
+      { bank: "RBI (India)", assets: 0.9, share: 1.8, region: "Asia" },
+      { bank: "BIS (Bank for Int'l Settlements)", assets: 0.8, share: 1.6, region: "Europe" },
+      { bank: "BOC (Canada)", assets: 0.6, share: 1.2, region: "North America" },
+      { bank: "CBR (Russia)", assets: 0.6, share: 1.2, region: "Europe" },
+      { bank: "BdeM (Mexico)", assets: 0.5, share: 1.0, region: "Latin America" },
+      { bank: "CB of Brazil", assets: 0.5, share: 1.0, region: "Latin America" },
+      { bank: "CB of Korea", assets: 0.4, share: 0.8, region: "Asia" },
+      { bank: "RBA (Australia)", assets: 0.4, share: 0.8, region: "Oceania" },
+      { bank: "CB of Saudi Arabia (SAMA)", assets: 0.4, share: 0.8, region: "Middle East" },
+      { bank: "MAS (Singapore)", assets: 0.4, share: 0.8, region: "Asia" },
+      { bank: "CB of Turkey", assets: 0.4, share: 0.8, region: "Europe/Asia" },
+      { bank: "CB of Indonesia", assets: 0.3, share: 0.6, region: "Asia" },
+      { bank: "CB of South Africa", assets: 0.3, share: 0.6, region: "Africa" },
+      { bank: "CB of Argentina", assets: 0.3, share: 0.6, region: "Latin America" }
+    ];
+
+    const labels = bankData.map(d => d.bank);
+
+    const colors = {
+      gradientStart: "#38bdf8",
+      gradientEnd: "#a855f7"
+    };
+
+    function createGradient(ctx, chartArea) {
+      const gradient = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+      gradient.addColorStop(0, colors.gradientStart);
+      gradient.addColorStop(1, colors.gradientEnd);
+      return gradient;
+    }
+
+    let currentMode = "assets";
+    let gradient;
+    let autoRotateIndex = 0;
+    let autoRotateTimer = null;
+    let userInteracting = false;
+
+    const ctxBar = document.getElementById("cbChart").getContext("2d");
+
+    const barConfig = {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: "Total assets",
+            data: bankData.map(d => d.assets),
+            backgroundColor: ctx => {
+              const chart = ctx.chart;
+              const { chartArea } = chart;
+              if (!chartArea) return colors.gradientStart;
+              gradient = createGradient(ctx.chart.ctx, chartArea);
+              return gradient;
+            },
+            borderRadius: 12,
+            borderSkipped: false,
+            barThickness: 10,
+            maxBarThickness: 16
+          }
+        ]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: {
+          padding: { top: 6, right: 10, bottom: 6, left: 0 }
+        },
+        scales: {
+          x: {
+            grid: {
+              color: "rgba(148,163,184,0.15)",
+              borderColor: "rgba(148,163,184,0.45)"
+            },
+            ticks: {
+              color: "#e5e7eb",
+              font: { size: 10 }
+            }
+          },
+          y: {
+            grid: {
+              display: false,
+              borderColor: "rgba(148,163,184,0.45)"
+            },
+            ticks: {
+              color: "#e5e7eb",
+              font: { size: 10 }
+            }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "rgba(15,23,42,0.98)",
+            borderColor: "rgba(148,163,184,0.7)",
+            borderWidth: 1,
+            padding: 10,
+            bodySpacing: 6,
+            titleFont: { size: 12, weight: "600" },
+            bodyFont: { size: 11 },
+            callbacks: {
+              label: ctx => {
+                const d = bankData[ctx.dataIndex];
+                const rank = ctx.dataIndex + 1;
+                if (currentMode === "assets") {
+                  return [
+                    `Assets: ~$${d.assets.toFixed(1)}T`,
+                    `Share within top 20: ~${d.share.toFixed(1)}%`,
+                    `Rank: #${rank}`
+                  ];
+                } else {
+                  return [
+                    `Share within top 20: ~${d.share.toFixed(1)}%`,
+                    `Assets: ~$${d.assets.toFixed(1)}T`,
+                    `Rank: #${rank}`
+                  ];
+                }
+              }
+            }
+          }
+        },
+        animation: {
+          duration: 750,
+          easing: "easeOutCubic"
+        },
+        animations: {
+          x: { from: 0 },
+          y: { duration: 500, easing: "easeOutCubic" }
+        }
+      }
+    };
+
+    const cbChart = new Chart(ctxBar, barConfig);
+
+    // Compute regional distribution for donut
+    const regionTotals = bankData.reduce((acc, d) => {
+      acc[d.region] = (acc[d.region] || 0) + d.assets;
+      return acc;
+    }, {});
+
+    const regionLabels = Object.keys(regionTotals);
+    const regionValues = Object.values(regionTotals);
+
+    const regionColors = [
+      "#38bdf8",
+      "#a855f7",
+      "#22c55e",
+      "#facc15",
+      "#fb7185",
+      "#2dd4bf"
+    ];
+
+    const ctxRegion = document.getElementById("regionChart").getContext("2d");
+
+    const regionChart = new Chart(ctxRegion, {
+      type: "doughnut",
+      data: {
+        labels: regionLabels,
+        datasets: [
+          {
+            label: "Regional assets",
+            data: regionValues,
+            backgroundColor: regionLabels.map((_, i) => regionColors[i % regionColors.length]),
+            borderColor: "#020617",
+            borderWidth: 1.5,
+            hoverOffset: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "60%",
+        plugins: {
+          legend: {
+            display: true,
+            labels: {
+              color: "#e5e7eb",
+              font: { size: 10 }
+            },
+            position: "bottom"
+          },
+          tooltip: {
+            backgroundColor: "rgba(15,23,42,0.98)",
+            borderColor: "rgba(148,163,184,0.7)",
+            borderWidth: 1,
+            padding: 10,
+            bodyFont: { size: 11 },
+            callbacks: {
+              label: ctx => {
+                const label = ctx.label || "";
+                const value = ctx.parsed;
+                const total = regionValues.reduce((sum, v) => sum + v, 0);
+                const pct = (value / total) * 100;
+                return `${label}: ~$${value.toFixed(1)}T (~${pct.toFixed(1)}%)`;
+              }
+            }
+          }
+        },
+        animation: {
+          animateRotate: true,
+          animateScale: true,
+          duration: 900,
+          easing: "easeOutCubic"
+        }
+      }
+    });
+
+    // Tiered view (large / mid / smaller balance sheets)
+    const tiers = [
+      { label: "Mega (>$4T)", min: 4, max: Infinity },
+      { label: "Large ($1T–$4T)", min: 1, max: 4 },
+      { label: "Mid-size (<$1T)", min: 0, max: 1 }
+    ];
+
+    const tierCounts = tiers.map(tier =>
+      bankData.filter(d => d.assets >= tier.min && d.assets < tier.max).length
+    );
+
+    const ctxTier = document.getElementById("tierChart").getContext("2d");
+
+    const tierChart = new Chart(ctxTier, {
+      type: "bar",
+      data: {
+        labels: tiers.map(t => t.label),
+        datasets: [
+          {
+            label: "Number of banks",
+            data: tierCounts,
+            backgroundColor: ["#38bdf8", "#a855f7", "#22c55e"],
+            borderRadius: 10,
+            borderSkipped: false,
+            barThickness: 18
+          }
+        ]
+      },
+      options: {
+        indexAxis: "x",
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: "#e5e7eb", font: { size: 9 } }
+          },
+          y: {
+            grid: { color: "rgba(148,163,184,0.16)" },
+            ticks: { color: "#e5e7eb", font: { size: 9 }, precision: 0, stepSize: 2 }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "rgba(15,23,42,0.98)",
+            borderColor: "rgba(148,163,184,0.7)",
+            borderWidth: 1,
+            padding: 8,
+            bodyFont: { size: 11 },
+            callbacks: {
+              label: ctx => {
+                const label = ctx.label || "";
+                const value = ctx.parsed.y;
+                return `${label}: ${value} central banks`;
+              }
+            }
+          }
+        },
+        animation: {
+          duration: 700,
+          easing: "easeOutCubic"
+        }
+      }
+    });
+
+    // Detail panel elements
+    const detailEl = document.getElementById("bankDetail");
+    const nameEl = detailEl.querySelector(".country-name");
+    const groupEl = detailEl.querySelector(".country-group-pill");
+    const assetsEl = detailEl.querySelector('[data-metric="assets"]');
+    const shareEl = detailEl.querySelector('[data-metric="share"]');
+    const regionEl = detailEl.querySelector('[data-metric="region"]');
+    const rankEl = detailEl.querySelector('[data-metric="rank"]');
+
+    function setDetailFromIndex(index) {
+      const d = bankData[index];
+      const rank = index + 1;
+      nameEl.textContent = d.bank;
+      groupEl.textContent = `${d.region} · Rank #${rank}`;
+      assetsEl.textContent = `~$${d.assets.toFixed(1)} trillion`;
+      shareEl.textContent = `~${d.share.toFixed(1)}% of top‑20 total`;
+      regionEl.textContent = d.region;
+      rankEl.textContent = `#${rank}`;
+    }
+
+    function resetDetail() {
+      nameEl.textContent = "Hover a chart element to highlight a central bank";
+      groupEl.textContent = "Top 20 balance sheets";
+      assetsEl.textContent = "—";
+      shareEl.textContent = "—";
+      regionEl.textContent = "—";
+      rankEl.textContent = "—";
+    }
+
+    function setMode(mode) {
+      if (mode === currentMode) return;
+      currentMode = mode;
+
+      const dataset = cbChart.data.datasets[0];
+
+      if (mode === "assets") {
+        dataset.data = bankData.map(d => d.assets);
+        dataset.label = "Total assets";
+      } else {
+        dataset.data = bankData.map(d => d.share);
+        dataset.label = "Share within top 20";
+      }
+
+      cbChart.options.scales.x.title = {
+        display: true,
+        text: mode === "assets"
+          ? "Approx. total assets (USD trillions)"
+          : "Share of total assets within top 20 (approx. %)",
+        color: "#9ca3af",
+        font: { size: 10 }
+      };
+
+      cbChart.update();
+    }
+
+    // Toggle buttons
+    const toggleButtons = document.querySelectorAll(".toggle-btn");
+    toggleButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        toggleButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const mode = btn.getAttribute("data-mode");
+        setMode(mode);
+      });
+    });
+
+    // Hover interactions for bar chart
+    cbChart.options.onHover = (event, elements) => {
+      const canvas = event.native && event.native.target;
+      if (!canvas) return;
+
+      if (elements.length > 0) {
+        userInteracting = true;
+        canvas.style.cursor = "pointer";
+        const idx = elements[0].index;
+        setDetailFromIndex(idx);
+      } else {
+        canvas.style.cursor = "default";
+        resetDetail();
+      }
+    };
+
+    cbChart.canvas.addEventListener("mouseleave", () => {
+      userInteracting = false;
+      resetDetail();
+    });
+
+    // Hover interaction for region donut – pick a sample bank from that region
+    regionChart.options.onHover = (event, elements) => {
+      const canvas = event.native && event.native.target;
+      if (!canvas) return;
+
+      if (elements.length > 0) {
+        userInteracting = true;
+        canvas.style.cursor = "pointer";
+        const regionIndex = elements[0].index;
+        const regionName = regionLabels[regionIndex];
+        const firstBankIndex = bankData.findIndex(d => d.region === regionName);
+        if (firstBankIndex >= 0) {
+          setDetailFromIndex(firstBankIndex);
+        }
+      } else {
+        canvas.style.cursor = "default";
+        resetDetail();
+      }
+    };
+
+    regionChart.canvas.addEventListener("mouseleave", () => {
+      userInteracting = false;
+      resetDetail();
+    });
+
+    // Initialize axis title for bar chart
+    cbChart.options.scales.x.title = {
+      display: true,
+      text: "Approx. total assets (USD trillions)",
+      color: "#9ca3af",
+      font: { size: 10 }
+    };
+    cbChart.update();
+
+    // Mouse-driven parallax on the main shell
+    const shellEl = document.querySelector(".shell");
+    let shellRect = shellEl.getBoundingClientRect();
+
+    window.addEventListener("resize", () => {
+      shellRect = shellEl.getBoundingClientRect();
+    });
+
+    document.addEventListener("mousemove", (e) => {
+      const x = (e.clientX - shellRect.left) / shellRect.width - 0.5;
+      const y = (e.clientY - shellRect.top) / shellRect.height - 0.5;
+      const rotateX = y * -4;
+      const rotateY = x * 6;
+
+      shellEl.style.transform = `translateY(4px) scale(0.99) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    });
+
+    document.addEventListener("mouseleave", () => {
+      shellEl.style.transform = "translateY(18px) scale(0.98)";
+    });
+
+    // Animated number counters for summary cards
+    function animateNumber(element, target, suffix = "", duration = 900) {
+      const text = element.textContent.replace(/[^\d.]/g, "");
+      const start = parseFloat(text) || 0;
+      const startTime = performance.now();
+
+      function frame(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const value = start + (target - start) * progress;
+        element.textContent = `${value.toFixed(1)}${suffix}`;
+        if (progress < 1) {
+          requestAnimationFrame(frame);
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener("load", () => {
+      const top4ShareEl = document.getElementById("top4Share");
+      const asiaEuropeSplitEl = document.getElementById("asiaEuropeSplit");
+      const medianAssetsEl = document.getElementById("medianAssets");
+
+      if (top4ShareEl) {
+        animateNumber(top4ShareEl, 51, "%");
+      }
+
+      if (asiaEuropeSplitEl) {
+        asiaEuropeSplitEl.textContent = "Asia ~48% • Europe ~34%";
+      }
+
+      if (medianAssetsEl) {
+        animateNumber(medianAssetsEl, 0.5, "T");
+      }
+    });
+
+    // Auto-rotating spotlight when user is idle
+    function startAutoRotate() {
+      if (autoRotateTimer) return;
+      autoRotateTimer = setInterval(() => {
+        if (userInteracting) return;
+        autoRotateIndex = (autoRotateIndex + 1) % bankData.length;
+        setDetailFromIndex(autoRotateIndex);
+      }, 2200);
+    }
+
+    function stopAutoRotate() {
+      if (!autoRotateTimer) return;
+      clearInterval(autoRotateTimer);
+      autoRotateTimer = null;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopAutoRotate();
+      } else {
+        startAutoRotate();
+      }
+    });
+
+    startAutoRotate();
+  </script>
+</body>
+</html>
